@@ -6,8 +6,6 @@ This repository provides the implementation of **CCHAN**, a cost-sensitive heter
 
 ![Example](./example.png)
 
-![Example](./20.png)
-
 
 The framework constructs a heterogeneous healthcare graph with *patients*, *hospitals*, *diseases*, and **coupling nodes**, and incorporates **cost-sensitive learning** to prioritize fraudulent patients with higher potential financial losses.
 
