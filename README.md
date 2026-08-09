@@ -4,7 +4,8 @@
 
 This repository provides the implementation of **CCHAN**, a cost-sensitive heterogeneous graph neural network for healthcare fraud detection.  
 
-![Example](./example.png)
+![Example](./example-1.png)
+
 
 
 The framework constructs a heterogeneous healthcare graph with *patients*, *hospitals*, *diseases*, and **coupling nodes**, and incorporates **cost-sensitive learning** to prioritize fraudulent patients with higher potential financial losses.
