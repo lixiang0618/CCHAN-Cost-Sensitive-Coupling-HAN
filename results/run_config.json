@@ -1,0 +1,43 @@
+{
+  "patients": 20000,
+  "fraud": 1000,
+  "graph_nodes": {
+    "P": 20000,
+    "H": 456,
+    "D": 17445,
+    "X": 22533,
+    "A": 34268,
+    "B": 119927,
+    "Q": 228897
+  },
+  "folds_completed": 10,
+  "cv_folds": 10,
+  "epochs": 50,
+  "learning_rate": 0.001,
+  "hidden_width": 32,
+  "heads": 4,
+  "seed": 42,
+  "check_cost": 280.9,
+  "lambda": 0.8,
+  "pair_neighbors": 2,
+  "paths": {
+    "direct": [
+      "PHP",
+      "PDP",
+      "PXP"
+    ],
+    "group": [
+      "PQHQP",
+      "PQDQP",
+      "PADAP"
+    ],
+    "enhanced": [
+      "PHPHP",
+      "PHBHP",
+      "PDPDP",
+      "PDADP"
+    ]
+  },
+  "threshold": 0.5,
+  "cost_amount_source": "sum of original approved claim amounts per patient"
+}

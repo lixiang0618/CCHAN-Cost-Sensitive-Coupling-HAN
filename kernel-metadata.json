@@ -1,0 +1,13 @@
+{
+  "id": "callingzeng/cchan-reproduction",
+  "title": "CCHAN Reproduction",
+  "code_file": "experiment.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": false,
+  "dataset_sources": ["callingzeng/cchan-reproduction-inputs"],
+  "competition_sources": [],
+  "kernel_sources": []
+}
