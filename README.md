@@ -14,11 +14,41 @@
 
 Cost-BCE 的召回率接近论文报告值，Precision、ROC-AUC 和 Savings 均有差距。Savings 以全部检查和全部不检查中成本较低的一项为基准。负值表示模型的决策成本高于该基准。
 
+### 固定阈值下检查了多少人
+
+根据上一轮逐折指标恢复的混淆矩阵如下。真实欺诈率为 5%，两组模型均使用 0.5 阈值。
+
+| 模型 | 标记为欺诈 | 真阳性 | 误报 | 漏报 | 真阴性 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CCHAN + BCE | 295（1.48%） | 215 | 80 | 785 | 18,920 |
+| CCHAN + Cost-BCE | 10,969（54.85%） | 915 | 10,054 | 85 | 8,946 |
+
+Cost-BCE 在这个阈值下使用了约 37 倍的检查名额。上表的召回率差异无法说明同等检查名额下的排序效果。完整实验会让两组模型在同一折分别只检查得分最高的 1%、5%、10%、20% 和 50% 患者，比较 Recall、Precision 和 Savings。
+
+## 完整实验进度
+
+[Kaggle 完整实验](https://www.kaggle.com/code/callingzeng/cchan-full-reproduction) 已启动。以下项目的完整结果待该次十折运行结束。
+
+| 论文项目 | 本次实验 | 状态 |
+| --- | --- | --- |
+| 表 4 | 重建图的节点与边统计 | 构图已完成 |
+| 表 5 | LR、RF、XGB、SVM、GCN、GraphSAGE、GAT、CCHAN | 十折运行中 |
+| 表 6 | 基础节点、耦合节点、全部节点 × BCE、Cost-BCE | 十折运行中 |
+| 表 7 | 直接识别、群体识别、增强推断、全部元路径 | 十折运行中 |
+| 图 6 | 记录完整模型每折 200 轮的元路径权重，绘制分布 | 等待训练结果 |
+| 图 7 | 用折外预测在 900 名正常患者与 100 名欺诈患者中做 Top-K 成本曲线 | 等待折外预测 |
+| 表 8 | 按审批金额分组检查优先级分数 | 等待折外预测 |
+| 同等检查预算 | 各模型用相同名额比较召回率、精确率和 Savings | 等待折外预测 |
+
+完整实验使用已有患者特征、稀疏 PP 配对和稀疏医院共访边。表 8 用金额分组汇总，避免公开单个患者示例。论文附录表 9 的网格搜索尚未运行，当前使用固定参数。
+
 ## 在 Kaggle 复跑
 
 1. 登录有私有数据集访问权限的 Kaggle 账号，在 [实验页面](https://www.kaggle.com/code/callingzeng/cchan-reproduction) 查看或复制实验。
 2. 在 GPU Notebook 中挂载 [私有输入数据集](https://www.kaggle.com/datasets/callingzeng/cchan-reproduction-inputs)，运行 [experiment.py](experiment.py)。也可以用已认证的 Kaggle CLI 在仓库根目录执行 `kaggle kernels push -p .`。如需创建自己的 Notebook，先更新 [kernel-metadata.json](kernel-metadata.json) 中的账号和数据集标识。
 3. 完成后，在 Kaggle 输出中查看逐折指标、均值和标准差、元路径注意力权重及运行配置。
+
+复跑完整实验时，先执行 `python package_full_kernel.py <打包目录>`，再用 `kaggle kernels push -p <打包目录>` 提交。打包只生成 Kaggle 脚本及配置。
 
 私有数据集包含患者特征、标签、构图字段和按患者汇总的原始审批金额。持有这些输入的研究者可使用 `python prepare_inputs.py <原始CSV目录> <私有上传暂存目录>` 准备自己的 Kaggle 私有数据集。需要的源文件是 `df_train.csv`、`df_train_id3.csv` 和 `finalfeatures.csv`。该命令只准备文件，训练在 Kaggle 完成。
 
