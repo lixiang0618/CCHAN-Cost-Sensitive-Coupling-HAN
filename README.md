@@ -42,6 +42,27 @@ Cost-BCE 在这个阈值下使用了约 37 倍的检查名额。上表的召回�
 
 完整实验使用已有患者特征、稀疏 PP 配对和稀疏医院共访边。表 8 用金额分组汇总，避免公开单个患者示例。论文附录表 9 的网格搜索尚未运行，当前使用固定参数。
 
+### 用 PowerShell 查看运行进度
+
+在这台 Windows 机器上，以下命令使用工作区里已安装的 Kaggle CLI，以及环境变量中已有的 zzh 凭据。命令只查看远端进度，不启动本地训练。
+
+```powershell
+Set-Location 'F:\Research\CCHAN'
+$env:PYTHONPATH = (Resolve-Path '.kaggle-tools').Path
+$env:KAGGLE_API_TOKEN = $env:zzhkaggletoken
+$run = 'callingzeng/cchan-full-reproduction'
+$python = 'E:\python\python.exe'
+
+& $python -m kaggle kernels status $run
+& $python -m kaggle kernels logs $run --follow
+```
+
+日志中的 `Fold n/10` 是当前折，下一折出现时上一折已完成。按 Ctrl+C 停止本地日志跟踪，Kaggle 任务会继续。状态显示 `COMPLETE` 后，在同一个 PowerShell 窗口下载结果：
+
+```powershell
+& $python -m kaggle kernels output "$run/2" -p 'cchan-reproduction/results-full'
+```
+
 ## 在 Kaggle 复跑
 
 1. 登录有私有数据集访问权限的 Kaggle 账号，在 [实验页面](https://www.kaggle.com/code/callingzeng/cchan-reproduction) 查看或复制实验。
