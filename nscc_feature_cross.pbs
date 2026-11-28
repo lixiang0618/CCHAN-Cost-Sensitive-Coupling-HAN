@@ -1,0 +1,24 @@
+#!/bin/bash
+#PBS -N cchan-cross
+#PBS -j oe
+set -euo pipefail
+umask 077
+base_dir="$HOME/cchan-private"
+cd "$base_dir/code"
+mkdir -p "$CCHAN_OUT"
+exec 9>"$CCHAN_OUT/.run.lock"
+flock -n 9 || exit 1
+exec >>"$CCHAN_OUT/train.log" 2>&1
+export OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1
+printf 'PBS %s host %s\n' "$PBS_JOBID" "$(hostname)"
+nvidia-smi --query-gpu=timestamp,index,utilization.gpu,memory.used,memory.total --format=csv -l 10 >>"$CCHAN_OUT/gpu.csv" &
+meter=$!
+trap 'kill "$meter" 2>/dev/null || true' EXIT
+extra=()
+if [[ "$CCHAN_STAGE" == pilot ]]; then
+    (cd "$base_dir/audited-inputs"; sha256sum -c SHA256SUMS)
+    "$base_dir/python-nscc" -c 'import torch; assert torch.cuda.is_available(); print(torch.cuda.get_device_name())'
+    extra=(--epochs 2 --pilot)
+fi
+"$base_dir/python-nscc" feature_cross_run.py "$base_dir/audited-inputs" "$CCHAN_OUT" \
+    --root "$base_dir/feature-cross-results" --operator "$CCHAN_OPERATOR" --variant "$CCHAN_VARIANT" "${extra[@]}"

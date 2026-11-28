@@ -1,0 +1,17 @@
+#!/bin/bash -l
+#PBS -N cchan-archive
+#PBS -j oe
+set -euo pipefail
+umask 077
+base_dir="$HOME/cchan-private"
+root="$base_dir/feature-cross-results"
+cd "$base_dir"
+if [[ "$CCHAN_ARCHIVE" == feature-cross-results ]]; then
+    python3 "$base_dir/code/report_feature_cross.py" "$root" "$root/README-feature-cross.md.tmp"
+    mv "$root/README-feature-cross.md.tmp" "$root/README-feature-cross.md"
+fi
+archive="$base_dir/${CCHAN_ARCHIVE}.tar.gz"
+tar -czf "$archive.tmp" --exclude='*.tmp' --exclude='.run.lock' -- "$CCHAN_ARCHIVE"
+mv "$archive.tmp" "$archive"
+cd "$base_dir"
+sha256sum "$(basename "$archive")" >"$archive.sha256"

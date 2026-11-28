@@ -21,6 +21,13 @@
 !/test_adaptive_paths.py
 !/nscc_adaptive.pbs
 !/submit_adaptive.sh
+!/feature_cross_models.py
+!/feature_cross_run.py
+!/report_feature_cross.py
+!/nscc_feature_cross.pbs
+!/nscc_feature_archive.pbs
+!/submit_feature_cross.sh
+!/collect_feature_cross.ps1
 !/cross-results/
 !/cross-results/cross_validation.json
 !/audit-results/

@@ -2,6 +2,36 @@
 
 本仓库记录一次在 Kaggle GPU 上完成的 CCHAN 十折复现实验。实验从 1,830,386 条理赔记录重建异质图，覆盖 20,000 名患者，其中 1,000 名带有欺诈标签。每折只对留出的患者计算指标。
 
+## 特征交叉改进实验
+
+使用此前相同的第 1 折、审计版构图、人工元路径 GAT、256 维节点表示、200 轮 Adam 和原 Cost-BCE。Basic HAN、Concat、FM、DCN 直接读取历史指标。本轮不运行 FastGTN 或十折。
+
+| 配置 | 与原方法的对应及本实验改造 |
+| --- | --- |
+| DCN-Residual 1/2/3 | 对一对实体的拼接执行一至三层完整矩阵 Cross Layer，保留残差和偏置。初始 Cross 矩阵采用 Xavier 增益 0.1。 |
+| DCN-Deep | 两层 Cross Network 与两层 MLP 并行，拼接两路输出再映入 HAN。 |
+| SENet-Bilinear | 实体先映射到 64 个标量通道，按样本获得门控，再做双线性交叉。标量通道的 squeeze 是恒等映射。 |
+| FiBiNET-Coupling | 独立保留原始实体投影、原始双线性交叉和门控双线性交叉，用 MLP 生成 256 维耦合特征。 |
+| Dynamic-Coupling | 在原人工路径 GAT 之前加两层共享设定的基础图 GAT。每层从更新后的实体重新计算双线性交叉，残差更新耦合节点。 |
+| Dynamic-Control | 拥有相同基础图 GAT 和对称初始耦合，跳过两次动态交叉更新，用于隔离架构变化。 |
+
+所有算子应用于 PP、PH、PD、HD。PP 采用共享参数和双向平均。按配对分块计算，并在反向时重算块内激活。以上是面向异构实体的改造。原方法见 [DCN V2](https://arxiv.org/abs/2008.13535)、[FiBiNET](https://arxiv.org/abs/1905.09433) 和 [SENet](https://arxiv.org/abs/1709.01507)。
+
+PBS 先跑 8 个两轮真实图验证，再放行 8 个正式单折主实验。主实验在 AP、ROC-AUC、Savings 和 5% 预算 Monetary Recall 上等权排序，同分优先 AP。胜出者训练 9 个消融，Basic 与 All 复用结果。结果选择和消融都使用同一留出折，属于探索性比较。
+
+<!-- FEATURE_CROSS_RESULTS_BEGIN -->
+NSCC 作业已通过 `normal` 提交。验证为 `26389385–26389392.pbs101`，正式单折为 `26389393–26389400.pbs101`，胜出模型的重训练消融为 `26389401–26389409.pbs101`。这些范围均包含两端。旧 NSCC 归档为 `26389384.pbs101`，新结果归档为 `26389410.pbs101`。PBS 只在前置阶段全部成功后放行下一阶段。已有人工路径对照的逐样本预测没有留存，因此无法补算这些对照的 Monetary Recall。
+<!-- FEATURE_CROSS_RESULTS_END -->
+
+在 NSCC 提交使用 [submit_feature_cross.sh](submit_feature_cross.sh)。作业逐轮原子保存模型、优化器、RNG 和路径轨迹。每个正式配置还保存全体患者分数及训练/留出索引、最终路径权重和末 20 轮稳定性。只有留出折用于性能表。原始产物和既有 NSCC 自动路径结果各自归档，并生成 SHA-256。Windows 下使用 [collect_feature_cross.ps1](collect_feature_cross.ps1) 下载和验签，带 `-Publish` 时仅把聚合报告提交到 GitHub，需有 GitHub 写权限。
+
+```bash
+r="$HOME/cchan-private/feature-cross-results"
+qstat -x $(cut -f3 "$r/jobs.tsv")
+tail -n 5 -F $(awk -F '\t' -v r="$r" '$1 != "archive" {print r "/" $1 "/" $2 "/train.log"}' "$r/jobs.tsv")
+tail -n 1 -F $(awk -F '\t' -v r="$r" '$1 != "archive" {print r "/" $1 "/" $2 "/gpu.csv"}' "$r/jobs.tsv")
+```
+
 ## 自动元路径学习
 
 本轮只新增 Adaptive-Basic、Adaptive-Concat、Adaptive-FM 和 Adaptive-DCN。四组人工路径结果从此前同一折的 Kaggle 产物读取，不会重新提交。新增模型沿用审计版图、PP 配对、标准化、Cost-BCE、256 维表示、Adam 学习率 0.0005 和 200 轮训练。只评估固定第 1 折的 2,000 名留出患者。
