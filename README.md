@@ -16,7 +16,16 @@
 
 ### NSCC 提交流程
 
-当前状态为代码与提交流程已准备，SSH 认证尚未通过。GPU 验证、正式训练和消融均未提交。数据与检查点只放在私有 NSCC 目录，仓库只记录聚合指标。
+私有输入已通过 SHA-256 检查。PBS 环境和四组 GPU 验证均已通过，使用 NVIDIA A100 40 GB、PyTorch 2.10.0+cu126、PyG 2.7.0。2026-11-28 已从 `normal` 提交四组正式单折作业，以下是提交后的快照。完成后才进行模型选择和消融。
+
+| 模型 | 验证峰值显存 GiB | 正式 PBS 作业 |
+| --- | ---: | --- |
+| Adaptive-Basic | 0.73 | 26388580.pbs101 |
+| Adaptive-Concat | 8.48 | 26388581.pbs101 |
+| Adaptive-FM | 8.80 | 26388582.pbs101 |
+| Adaptive-DCN | 8.52 | 26388583.pbs101 |
+
+数据、模型检查点和逐患者分数保存在私有的 `$HOME/cchan-private`。仓库只记录聚合指标。
 
 以下在 NSCC 的项目目录中执行。先设置已获许可的私有数据路径和已验证的 CUDA Python 路径，结果路径使用可跨 PBS 作业持久保存的目录。
 
@@ -29,7 +38,7 @@ bash submit_adaptive.sh pilot
 qstat -u "$USER"
 ~~~
 
-验证在 PBS GPU 节点上先校验数据 SHA-256、依赖和 CUDA，再执行稀疏等价与梯度测试，以及四种模型各两轮真实图前反向检查。每个 pilot 会记录峰值显存。四组全部通过后，`bash submit_adaptive.sh main` 提交四组正式单折。主实验齐全后按同折 AP 选出耦合候选，使用 `bash submit_adaptive.sh ablations <Concat|FM|DCN>`。选型与消融复用同一折，结果按探索性分析解释。队列默认 `ai`，可通过 `CCHAN_QUEUE` 覆盖。提交方式按 [NSCC ASPIRE 2A 官方说明](https://help.nscc.sg/aspire2a/faqs/)。
+验证在 PBS GPU 节点上先校验数据 SHA-256、依赖和 CUDA，再执行稀疏等价与梯度测试，以及四种模型各两轮真实图前反向检查。每个 pilot 会记录峰值显存。四组全部通过后，`bash submit_adaptive.sh main` 提交四组正式单折。主实验齐全后按同折 AP 选出耦合候选，使用 `bash submit_adaptive.sh ablations <Concat|FM|DCN>`。选型与消融复用同一折，结果按探索性分析解释。默认向路由队列 `normal` 提交，由 PBS 分配执行队列。提交方式按 [NSCC ASPIRE 2A 官方说明](https://help.nscc.sg/aspire2a/faqs/)。
 
 准备私有输入时，使用此前审计版的 `audited_claim_keys.csv.gz`、`hospital_attributes.csv`、`disease_attributes.csv`、`finalfeatures.csv`、`df_train_id3.csv` 和对应 `SHA256SUMS`。如果 NSCC 已有文件，先核对校验和。缺失时通过 SCP/SFTP 传至权限为 700 的私有目录。不要把输入或逐患者预测提交 GitHub。
 

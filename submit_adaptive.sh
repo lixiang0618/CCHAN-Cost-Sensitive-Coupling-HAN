@@ -10,7 +10,7 @@ for path in "$CCHAN_INPUT" "$CCHAN_RESULTS" "$CCHAN_PYTHON"; do
     [[ "$path" = /* && "$path" != *,* ]] || { echo "Use absolute PBS-safe paths"; exit 2; }
 done
 stage="${1:-}"
-queue="${CCHAN_QUEUE:-ai}"
+queue="${CCHAN_QUEUE:-normal}"
 mkdir -p "$CCHAN_RESULTS"
 submit() {
     local operator="$1" variant="$2" pilot="$3" out="$4" wall="$5"
