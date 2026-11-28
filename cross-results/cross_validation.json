@@ -1,0 +1,36 @@
+{
+  "FM": {
+    "loss": 1.60472571849823,
+    "updated_parameters": {
+      "projections.HD.left.weight": 2.015169620513916,
+      "projections.HD.right.weight": 2.2946221828460693,
+      "projections.HD.output.weight": 2.5642809867858887,
+      "projections.PD.left.weight": 13.158565521240234,
+      "projections.PD.right.weight": 7.091742992401123,
+      "projections.PD.output.weight": 8.675048828125,
+      "projections.PH.left.weight": 4.595941066741943,
+      "projections.PH.right.weight": 2.5710322856903076,
+      "projections.PH.output.weight": 2.749217987060547,
+      "projections.PP.left.weight": 159.31309509277344,
+      "projections.PP.output.weight": 68.6707534790039
+    },
+    "peak_allocated_bytes": 6467961344
+  },
+  "DCN": {
+    "loss": 3.170548677444458,
+    "updated_parameters": {
+      "projections.HD.to_left.weight": 3.8394417762756348,
+      "projections.HD.to_right.weight": 1.978861927986145,
+      "projections.HD.output.weight": 8.962995529174805,
+      "projections.PD.to_left.weight": 11.411274909973145,
+      "projections.PD.to_right.weight": 13.187474250793457,
+      "projections.PD.output.weight": 28.86204719543457,
+      "projections.PH.to_left.weight": 6.27230167388916,
+      "projections.PH.to_right.weight": 7.570032119750977,
+      "projections.PH.output.weight": 16.471921920776367,
+      "projections.PP.to_left.weight": 37.52811050415039,
+      "projections.PP.output.weight": 35.67011642456055
+    },
+    "peak_allocated_bytes": 6161434624
+  }
+}

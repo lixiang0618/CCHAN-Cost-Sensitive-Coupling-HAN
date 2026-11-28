@@ -19,16 +19,23 @@ FM 与 DCN 均只使用二阶跨实体项。PP 对两个患者的交换保持对
 <!-- CROSS_RESULTS_BEGIN -->
 ### 运行状态
 
-等待 Kaggle 实测结果。下方历史十折表不用于计算本次单折实验的性能增量。
+正确性验证与 Concat 对照已完成，FM 与 DCN 已提交到同一个 Kaggle 会话，分别训练。三组全部完成后再比较交互算子。
+
+| 已完成的同折对照 | Precision | Recall | ROC-AUC | AP | Savings |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Vanilla HAN / Basic | 0.5974 | 0.4340 | 0.8578 | 0.4742 | 0.4714 |
+| CCHAN-Concat / All | 0.5857 | 0.3868 | 0.8463 | 0.4636 | 0.4041 |
+
+下方历史十折表不用于计算本次单折实验的性能增量。
 <!-- CROSS_RESULTS_END -->
 
 #### Kaggle 运行入口
 
-[正确性验证](https://www.kaggle.com/code/callingzeng/cchan-cross-validate) · [Concat 与 Basic](https://www.kaggle.com/code/callingzeng/cchan-cross-concat) · [FM](https://www.kaggle.com/code/callingzeng/cchan-cross-fm) · [DCN](https://www.kaggle.com/code/callingzeng/cchan-cross-dcn)
+[正确性验证](https://www.kaggle.com/code/callingzeng/cchan-cross-validate) · [Concat 与 Basic](https://www.kaggle.com/code/callingzeng/cchan-cross-concat) · [FM 与 DCN](https://www.kaggle.com/code/callingzeng/cchan-cross-interactions)
 
-在配置好 zzh 凭据的环境中，可用 `kaggle kernels status callingzeng/cchan-cross-fm` 查状态，或用 `kaggle kernels logs callingzeng/cchan-cross-fm --follow` 跟踪日志。Concat 和 DCN 分别替换结尾的 `fm`。
+在配置好 zzh 凭据的环境中，可用 `kaggle kernels status callingzeng/cchan-cross-interactions` 查状态，或用 `kaggle kernels logs callingzeng/cchan-cross-interactions --follow` 跟踪 FM/DCN 日志。
 
-复跑入口为 [单折脚本](cross_experiment.py)、[交互算子](cross_coupling.py) 和 [Kaggle 打包](package_cross_kernel.py)。打包参数依次是输出目录与 `validate`、`Concat`、`FM` 或 `DCN`。三个正式任务的输出下载到同一目录后，可用 `python report_cross.py <结果目录> <Markdown输出文件>` 生成 README 结果表。
+复跑入口为 [单折脚本](cross_experiment.py)、[交互算子](cross_coupling.py) 和 [Kaggle 打包](package_cross_kernel.py)。打包参数依次是输出目录与 `validate`、`Concat`、`Interactions`、`FM` 或 `DCN`。`Interactions` 在同一双 T4 会话中用两个独立进程分别训练 FM 和 DCN。将 Concat 和 Interactions 的输出下载到同一目录后，可用 `python report_cross.py <结果目录> <Markdown输出文件>` 生成 README 结果表。
 
 ## 论文对照审计
 

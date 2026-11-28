@@ -9,7 +9,7 @@ from pathlib import Path
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
-    parser.add_argument("task", choices=("validate", "Concat", "FM", "DCN"))
+    parser.add_argument("task", choices=("validate", "Concat", "FM", "DCN", "Interactions"))
     args = parser.parse_args()
     root = Path(__file__).resolve().parent
     launcher = [
@@ -32,13 +32,18 @@ def main():
         f"task = {args.task!r}",
         "out = Path('/kaggle/working')",
         "child = os.environ.get('CCHAN_CROSS_WORKER')",
-        "if child is not None:",
+        "if child is not None and task == 'Interactions':",
+        "    operator = ('FM', 'DCN')[int(child)]",
+        "    sys.argv = ['cross_experiment.py', str(root), str(out), operator]",
+        "    sys.modules['cross_experiment'].main()",
+        "elif child is not None:",
         "    sys.argv = ['cross_experiment.py', str(root), str(out / f'worker-{child}'), task,",
         "                '--worker', child, '--workers', '2']",
         "    sys.modules['cross_experiment'].main()",
         "elif task == 'validate' or sys.modules['cross_experiment'].torch.cuda.device_count() < 2:",
-        "    sys.argv = ['cross_experiment.py', str(root), str(out), task]",
-        "    sys.modules['cross_experiment'].main()",
+        "    for operator in (('FM', 'DCN') if task == 'Interactions' else (task,)):",
+        "        sys.argv = ['cross_experiment.py', str(root), str(out), operator]",
+        "        sys.modules['cross_experiment'].main()",
         "else:",
         "    import pandas as pd",
         "    available = os.environ.get('CUDA_VISIBLE_DEVICES', '0,1').split(',')",
@@ -48,16 +53,17 @@ def main():
         "    statuses = [job.wait() for job in jobs]",
         "    if any(statuses):",
         "        raise RuntimeError(f'GPU worker exit statuses: {statuses}')",
-        "    for name in ('metrics', 'attention', 'budgets', 'storage'):",
-        "        filename = f'cross_{task.lower()}_{name}.csv'",
-        "        parts = [pd.read_csv(out / f'worker-{i}' / filename) for i in range(2)]",
-        "        pd.concat(parts, ignore_index=True).to_csv(out / filename, index=False)",
-        "    shutil.copyfile(out / 'worker-0' / f'cross_{task.lower()}_config.json',",
-        "                    out / f'cross_{task.lower()}_config.json')",
-        "    shutil.copyfile(out / 'worker-0' / f'cross_{task.lower()}_attention_trace.csv',",
-        "                    out / f'cross_{task.lower()}_attention_trace.csv')",
-        "    for i in range(2):",
-        "        shutil.rmtree(out / f'worker-{i}')",
+        "    if task != 'Interactions':",
+        "        for name in ('metrics', 'attention', 'budgets', 'storage'):",
+        "            filename = f'cross_{task.lower()}_{name}.csv'",
+        "            parts = [pd.read_csv(out / f'worker-{i}' / filename) for i in range(2)]",
+        "            pd.concat(parts, ignore_index=True).to_csv(out / filename, index=False)",
+        "        shutil.copyfile(out / 'worker-0' / f'cross_{task.lower()}_config.json',",
+        "                        out / f'cross_{task.lower()}_config.json')",
+        "        shutil.copyfile(out / 'worker-0' / f'cross_{task.lower()}_attention_trace.csv',",
+        "                        out / f'cross_{task.lower()}_attention_trace.csv')",
+        "        for i in range(2):",
+        "            shutil.rmtree(out / f'worker-{i}')",
     ])
     script = "\n".join(launcher) + "\n"
     ast.parse(script)
