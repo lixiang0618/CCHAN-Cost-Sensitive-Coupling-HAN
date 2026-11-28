@@ -1,0 +1,17 @@
+{
+  "device": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "pyg": "2.7.0",
+  "train_nodes": 18000,
+  "held_out_nodes": 2000,
+  "initial_loss": 0.6445426940917969,
+  "attention_sum": 1.0,
+  "coupling_gradient_norms": {
+    "HD": 0.2675122618675232,
+    "PH": 0.06787694245576859,
+    "PD": 0.2151329666376114,
+    "PP": 0.2682373523712158
+  },
+  "max_allocated_bytes": 6120338432,
+  "optimizer_steps": 0
+}

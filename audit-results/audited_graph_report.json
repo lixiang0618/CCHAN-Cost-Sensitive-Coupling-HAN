@@ -1,0 +1,63 @@
+{
+  "event_triples": 132293,
+  "unmapped_patient_triples": 0,
+  "both_separator_diseases": 17445,
+  "patients_without_complete_event": 443,
+  "event_only_ph_to_d_edges": 132293,
+  "event_only_pd_to_h_edges": 132293,
+  "notebook_patient_history_hd_nodes": 239105,
+  "notebook_ph_to_d_edges": 239105,
+  "notebook_pd_to_h_edges": 239105,
+  "all_unordered_pp_candidates": 199990000,
+  "pp_eligible_before_sampling": 167526805,
+  "materialized_pp": 267123,
+  "pp_budget_per_context_member": 2,
+  "node_counts": {
+    "P": 20000,
+    "H": 425,
+    "D": 17844,
+    "HD": 22880,
+    "PH": 34268,
+    "PD": 119094,
+    "PP": 267123
+  },
+  "edge_counts": {
+    "P->H": 34268,
+    "H->P": 34268,
+    "P->D": 119094,
+    "D->P": 119094,
+    "H->D": 22880,
+    "D->H": 22880,
+    "HD->P": 132293,
+    "P->HD": 132293,
+    "PH->D": 145847,
+    "D->PH": 145847,
+    "PH->P": 34268,
+    "P->PH": 34268,
+    "PD->H": 145847,
+    "H->PD": 145847,
+    "PD->P": 119094,
+    "P->PD": 119094,
+    "PP->P": 534246,
+    "P->PP": 534246,
+    "PP->H": 170550,
+    "H->PP": 170550,
+    "PP->D": 695177,
+    "D->PP": 695177
+  },
+  "feature_dimensions": {
+    "P": 149,
+    "H": 52,
+    "D": 52,
+    "HD": 104,
+    "PH": 201,
+    "PD": 201,
+    "PP": 298
+  },
+  "patients": 20000,
+  "fraud": 1000,
+  "amount_range": [
+    0.0,
+    1.0
+  ]
+}

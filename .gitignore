@@ -4,6 +4,15 @@
 !/experiment.py
 !/full_experiment.py
 !/package_full_kernel.py
+!/audited_graph.py
+!/audited_experiment.py
+!/claim_feature_columns.json
+!/prepare_audited_inputs.py
+!/package_audited_validation.py
+!/test_audited.py
+!/audit-results/
+!/audit-results/audited_graph_report.json
+!/audit-results/audited_validation.json
 !/prepare_inputs.py
 !/kernel-metadata.json
 !/results/
