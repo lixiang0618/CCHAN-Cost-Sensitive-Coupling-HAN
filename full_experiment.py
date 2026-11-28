@@ -1,5 +1,6 @@
 """Paper comparisons, ablations and inspection analysis on held-out patients."""
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -156,7 +157,7 @@ def write_table(rows, name, keys):
     frame.drop(columns="fold").groupby(keys).agg(["mean", "std"]).to_csv(f"{name}_summary.csv")
 
 
-def finish_inspection(y, amounts, figure_amounts, predictions, attention):
+def write_figure7(y, figure_amounts, predictions):
     # Figure 7 does not give a reproducible cost scale. Use the audited
     # notebook's normalized amount and matching inspection cost for this curve.
     cohort = figure7_cohort(y, figure_amounts)
@@ -174,6 +175,9 @@ def finish_inspection(y, amounts, figure_amounts, predictions, attention):
     plt.savefig("figure7_inspection_curve.png", dpi=160)
     plt.close()
 
+
+def finish_inspection(y, amounts, figure_amounts, predictions, attention):
+    write_figure7(y, figure_amounts, predictions)
     frame = pd.DataFrame(attention)
     frame.to_csv("figure6_attention.csv", index=False)
     frame.boxplot(column="weight", by="path", rot=45, figsize=(11, 5))
@@ -194,7 +198,56 @@ def finish_inspection(y, amounts, figure_amounts, predictions, attention):
     ).to_csv("table8_priority_by_amount_band.csv")
 
 
+def classical_models():
+    return {
+        "LR": base.LogisticRegression(max_iter=500),
+        "RF": RandomForestClassifier(n_estimators=100, random_state=base.SEED, n_jobs=2),
+        "XGB": XGBClassifier(n_estimators=300, learning_rate=0.01, random_state=base.SEED, n_jobs=2),
+        "SVM": SVC(kernel="rbf", probability=True, random_state=base.SEED),
+    }
+
+
+def figure7_in_sample(raw, labels, normalized, device, sizes, edges, patient_edges):
+    scaled = StandardScaler().fit_transform(raw)
+    features = torch.as_tensor(scaled, dtype=torch.float32, device=device)
+    y, cost = [torch.as_tensor(x, dtype=torch.float32, device=device) for x in (labels, normalized)]
+    train = np.arange(len(y))
+    predictions = {}
+    for name, estimator in classical_models().items():
+        print(f"Training {name}", flush=True)
+        predictions[name] = estimator.fit(scaled, labels).predict_proba(scaled)[:, 1]
+    for name in GRAPH_BASELINES:
+        print(f"Training {name}", flush=True)
+        torch.manual_seed(base.SEED + 1)
+        model = PatientGNN(name, features.shape[1])
+        predictions[name] = fit_graph(model, (features, patient_edges), train, y, cost, (), False, None)
+    print("Training CCHAN", flush=True)
+    torch.manual_seed(base.SEED + 1)
+    base.CHECK_COST = 0.06
+    model = base.CCHAN(features.shape[1], sizes, PATHS)
+    predictions["CCHAN"] = fit_graph(model, (features, edges), train, y, cost, PATHS, True, None)
+    # Keep individual scores only in the private Kaggle job output.
+    pd.DataFrame({"label": labels, "amount_normalized": normalized, **predictions}).to_csv(
+        "figure7_private_in_sample_scores.csv", index=False)
+    write_figure7(labels, normalized, predictions)
+    Path("figure7_run_config.json").write_text(json.dumps({
+        "evaluation": "in-sample", "train_patients": len(labels), "epochs": EPOCHS,
+        "seed": base.SEED, "max_k": 100, "check_cost": 0.06, "lambda": 0.8,
+        "cohort": {"normal": 900, "highest_amount_fraud": 20, "lowest_amount_fraud": 80},
+    }, indent=2), encoding="utf-8")
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--figure7-in-sample", action="store_true")
+    parser.add_argument("--figure7-scores", type=Path, help="Replot locally from private saved scores")
+    args = parser.parse_args()
+    if args.figure7_scores:
+        saved = pd.read_csv(args.figure7_scores)
+        labels = saved.pop("label").to_numpy()
+        normalized = saved.pop("amount_normalized").to_numpy()
+        write_figure7(labels, normalized, {name: scores.to_numpy() for name, scores in saved.items()})
+        return
     os.chdir("/kaggle/working")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if device.type != "cuda":
@@ -210,6 +263,12 @@ def main():
     raw = patients.drop(columns=[base.PATIENT, base.LABEL, base.AMOUNT, "_merge"])
     raw = raw.apply(pd.to_numeric, errors="coerce").replace([np.inf, -np.inf], np.nan).fillna(0).to_numpy()
     labels = patients[base.LABEL].to_numpy(dtype=np.int64)
+    figure_amounts = pd.to_numeric(patients["总审批金额"], errors="raise").to_numpy(dtype=np.float64)
+    if not np.isfinite(figure_amounts).all() or not np.all((figure_amounts >= 0) & (figure_amounts <= 1.000001)):
+        raise ValueError("Figure 7 expects normalized amounts in [0, 1]")
+    if args.figure7_in_sample:
+        figure7_in_sample(raw, labels, figure_amounts, device, sizes, edges, patient_edges)
+        return
     amounts = patients[base.AMOUNT].to_numpy(dtype=np.float32)
     if not np.isfinite(amounts).all() or (amounts < 0).any():
         raise ValueError("Invalid approval amounts")
@@ -222,12 +281,7 @@ def main():
         print(f"Fold {fold}/{base.FOLDS}", flush=True)
         scaled = StandardScaler().fit(raw[train]).transform(raw)
         features = torch.as_tensor(scaled, dtype=torch.float32, device=device)
-        classical = {
-            "LR": base.LogisticRegression(max_iter=500),
-            "RF": RandomForestClassifier(n_estimators=100, random_state=base.SEED, n_jobs=2),
-            "XGB": XGBClassifier(n_estimators=300, learning_rate=0.01, random_state=base.SEED, n_jobs=2),
-            "SVM": SVC(kernel="rbf", probability=True, random_state=base.SEED),
-        }
+        classical = classical_models()
         configurations = {
             **{(nodes, loss): paths for nodes, paths in
                {"Basic": BASIC, "Coupling": COUPLING, "ALL": PATHS}.items()
@@ -280,9 +334,6 @@ def main():
         write_table(path_rows, "table7_path_ablation", ["variant", "loss"])
         write_table(capacity_rows, "matched_inspection_budget", ["model", "fraction"])
         print(pd.DataFrame(main_rows).tail(len(predictions)).to_string(index=False), flush=True)
-    figure_amounts = pd.to_numeric(patients["总审批金额"], errors="raise").to_numpy(dtype=np.float64)
-    if not np.isfinite(figure_amounts).all() or not np.all((figure_amounts >= 0) & (figure_amounts <= 1.000001)):
-        raise ValueError("Figure 7 expects normalized amounts in [0, 1]")
     finish_inspection(labels, amounts, figure_amounts, predictions, attention)
     Path("full_run_config.json").write_text(json.dumps({
         "folds": base.FOLDS, "epochs": EPOCHS, "pytorch": torch.__version__, "seed": base.SEED,
