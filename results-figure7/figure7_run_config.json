@@ -1,0 +1,14 @@
+{
+  "evaluation": "in-sample",
+  "train_patients": 20000,
+  "epochs": 200,
+  "seed": 42,
+  "max_k": 100,
+  "check_cost": 0.06,
+  "lambda": 0.8,
+  "cohort": {
+    "normal": 900,
+    "highest_amount_fraud": 20,
+    "lowest_amount_fraud": 80
+  }
+}
