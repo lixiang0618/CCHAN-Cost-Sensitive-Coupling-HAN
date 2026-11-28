@@ -115,16 +115,39 @@ def scores(y, p, amount):
     return row
 
 
-def inspection_curve(y, p, amount):
+def inspection_curve(y, p, amount, max_k=None, check_cost=base.CHECK_COST, coefficient=base.LAMBDA):
+    amount = np.asarray(amount, dtype=np.float64)
+    if not np.isfinite(p).all() or not np.isfinite(amount).all() or (amount < 0).any():
+        raise ValueError("Top-K requires finite predictions and nonnegative amounts")
+    positives = int(np.count_nonzero(y == 1))
+    no_check = amount[y == 1].sum()
+    reference = min(no_check, check_cost * (len(y) - positives + coefficient * positives))
+    if reference <= 0:
+        raise ValueError("Top-K cost reference must be positive")
     order = np.argsort(-p, kind="stable")
+    if max_k is not None:
+        order = order[:max_k]
     truth, loss = y[order], amount[order]
-    marginal = np.where(truth == 1, base.LAMBDA * base.CHECK_COST - loss, base.CHECK_COST)
-    cost = np.r_[np.sum(y * amount), np.sum(y * amount) + marginal.cumsum()]
-    detected = np.r_[0, truth.cumsum()]
-    reference = min(cost[0], cost[-1])
-    k = np.arange(len(cost))
+    detected = np.r_[0, np.cumsum(truth == 1)]
+    recovered = np.r_[0., np.cumsum(np.where(truth == 1, loss, 0.))]
+    k = np.arange(len(detected))
+    cost = no_check - recovered + check_cost * (k - detected + coefficient * detected)
     return pd.DataFrame({"k": k, "cost": cost, "savings": 1 - cost / reference,
-                         "recall": detected / y.sum(), "precision": detected / np.maximum(k, 1)})
+                         "recall": detected / positives, "precision": detected / np.maximum(k, 1)})
+
+
+def figure7_cohort(y, amounts, seed=base.SEED):
+    negative = np.flatnonzero(y == 0)
+    positive = np.flatnonzero(y == 1)
+    if len(negative) < 900 or len(positive) < 100:
+        raise ValueError("Figure 7 requires at least 900 normal and 100 fraudulent patients")
+    if not np.isfinite(amounts).all():
+        raise ValueError("Invalid amounts for the Figure 7 cohort")
+    descending = positive[np.argsort(-amounts[positive], kind="stable")]
+    rng = np.random.default_rng(seed)
+    cohort = np.r_[rng.choice(negative, 900, replace=False), descending[:20], descending[-80:]]
+    # Avoid making cohort construction order a score tie-breaker.
+    return rng.permutation(cohort)
 
 
 def write_table(rows, name, keys):
@@ -133,20 +156,19 @@ def write_table(rows, name, keys):
     frame.drop(columns="fold").groupby(keys).agg(["mean", "std"]).to_csv(f"{name}_summary.csv")
 
 
-def finish_inspection(y, amounts, predictions, attention):
-    rng = np.random.default_rng(base.SEED)
-    positive = np.flatnonzero(y)
-    ranked = positive[np.argsort(-amounts[positive], kind="stable")]
-    cohort = np.r_[rng.choice(np.flatnonzero(y == 0), 900, replace=False),
-                   ranked[:20], rng.choice(ranked[20:], 80, replace=False)]
+def finish_inspection(y, amounts, figure_amounts, predictions, attention):
+    # Figure 7 does not give a reproducible cost scale. Use the audited
+    # notebook's normalized amount and matching inspection cost for this curve.
+    cohort = figure7_cohort(y, figure_amounts)
     curves = []
     for name, p in predictions.items():
-        curve = inspection_curve(y[cohort], p[cohort], amounts[cohort])
+        curve = inspection_curve(y[cohort], p[cohort], figure_amounts[cohort],
+                                 max_k=100, check_cost=0.06, coefficient=0.8)
         curves.append(curve.assign(model=name))
         plt.plot(curve["k"], curve["cost"], label=name)
     pd.concat(curves, ignore_index=True).to_csv("figure7_inspection_curve.csv", index=False)
     plt.xlabel("Number inspected")
-    plt.ylabel("Total cost")
+    plt.ylabel("Total cost (normalized amount units)")
     plt.legend(fontsize=8)
     plt.tight_layout()
     plt.savefig("figure7_inspection_curve.png", dpi=160)
@@ -258,7 +280,10 @@ def main():
         write_table(path_rows, "table7_path_ablation", ["variant", "loss"])
         write_table(capacity_rows, "matched_inspection_budget", ["model", "fraction"])
         print(pd.DataFrame(main_rows).tail(len(predictions)).to_string(index=False), flush=True)
-    finish_inspection(labels, amounts, predictions, attention)
+    figure_amounts = pd.to_numeric(patients["总审批金额"], errors="raise").to_numpy(dtype=np.float64)
+    if not np.isfinite(figure_amounts).all() or not np.all((figure_amounts >= 0) & (figure_amounts <= 1.000001)):
+        raise ValueError("Figure 7 expects normalized amounts in [0, 1]")
+    finish_inspection(labels, amounts, figure_amounts, predictions, attention)
     Path("full_run_config.json").write_text(json.dumps({
         "folds": base.FOLDS, "epochs": EPOCHS, "pytorch": torch.__version__, "seed": base.SEED,
         "cost": base.CHECK_COST, "lambda": base.LAMBDA, "threshold": 0.5,
