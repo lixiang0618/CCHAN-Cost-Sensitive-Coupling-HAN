@@ -2,6 +2,41 @@
 
 本仓库记录一次在 Kaggle GPU 上完成的 CCHAN 十折复现实验。实验从 1,830,386 条理赔记录重建异质图，覆盖 20,000 名患者，其中 1,000 名带有欺诈标签。每折只对留出的患者计算指标。
 
+## 自动元路径学习
+
+本轮只新增 Adaptive-Basic、Adaptive-Concat、Adaptive-FM 和 Adaptive-DCN。四组人工路径结果从此前同一折的 Kaggle 产物读取，不会重新提交。新增模型沿用审计版图、PP 配对、标准化、Cost-BCE、256 维表示、Adam 学习率 0.0005 和 200 轮训练。只评估固定第 1 折的 2,000 名留出患者。
+
+### 模型与路径权重
+
+对于通道 c、跳 l、有向关系 r，学习参数 θ，并沿关系维度计算 α(c,l,r) = softmax(θ(c,l,:))。对每种关系保存按目标度数归一化的稀疏矩阵 A(r)，逐跳计算 Z(c,l) = Σᵣ α(c,l,r) A(r) Z(c,l−1)。Identity 令 A(I)Z=Z，有效路径最长四跳，通道数默认四。整个传播过程只做单跳 CSR 稀疏矩阵乘特征，反向使用转置 CSR，逐通道采用梯度检查点。各跳保持线性，患者端再做 ReLU 并沿用训练患者汇总的 HAN 语义注意力。相较人工版，学习的关系混合取代逐路径 GAT。设计参考 [GTN](https://arxiv.org/abs/1911.06455)、[FastGTN](https://arxiv.org/abs/2106.06218) 和[作者实现](https://github.com/seongjunyun/Graph_Transformer_Networks)。
+
+某条有效路径的组合质量由各跳 α 相乘，再对所有可产生该有效路径的 Identity 位置求和，并以通道权重 β 汇总。只保留端点为患者、类型连续且在真实边上至少存在一条可达游走的路径。利用这些合法路径的质量和归一化，同时记录归一化前保留的质量。包含多个耦合类型的路径会计入各相关类型。路径质量不等同于它对预测的贡献。
+
+保存每轮的完整 α、β、路径权重轨迹、末 20 轮均值和排名标准差，以及 Top 20 和人工十条路径的对照。人工非患者端点用审计版原有的患者回读边映射到可比较路径。对 Top 1、3、5 的移除在推理时进行，在患者端 ReLU 前精确扣除路径消息，包括全部 Identity 位置；随后重算语义权重。类别、传播长度和语义注意力消融则重新训练。Coupling 配置只保留至少经过一种耦合节点的路径消息，使用同一 α 扣除仅经过基础节点的贡献。
+
+### NSCC 提交流程
+
+当前状态为代码与提交流程已准备，SSH 认证尚未通过。GPU 验证、正式训练和消融均未提交。数据与检查点只放在私有 NSCC 目录，仓库只记录聚合指标。
+
+以下在 NSCC 的项目目录中执行。先设置已获许可的私有数据路径和已验证的 CUDA Python 路径，结果路径使用可跨 PBS 作业持久保存的目录。
+
+~~~bash
+export CCHAN_PROJECT=personal-xiang014
+export CCHAN_INPUT=/absolute/private/audited-inputs
+export CCHAN_RESULTS=/absolute/private/adaptive-results
+export CCHAN_PYTHON=/absolute/environment/bin/python
+bash submit_adaptive.sh pilot
+qstat -u "$USER"
+~~~
+
+验证在 PBS GPU 节点上先校验数据 SHA-256、依赖和 CUDA，再执行稀疏等价与梯度测试，以及四种模型各两轮真实图前反向检查。每个 pilot 会记录峰值显存。四组全部通过后，`bash submit_adaptive.sh main` 提交四组正式单折。主实验齐全后按同折 AP 选出耦合候选，使用 `bash submit_adaptive.sh ablations <Concat|FM|DCN>`。选型与消融复用同一折，结果按探索性分析解释。队列默认 `ai`，可通过 `CCHAN_QUEUE` 覆盖。提交方式按 [NSCC ASPIRE 2A 官方说明](https://help.nscc.sg/aspire2a/faqs/)。
+
+准备私有输入时，使用此前审计版的 `audited_claim_keys.csv.gz`、`hospital_attributes.csv`、`disease_attributes.csv`、`finalfeatures.csv`、`df_train_id3.csv` 和对应 `SHA256SUMS`。如果 NSCC 已有文件，先核对校验和。缺失时通过 SCP/SFTP 传至权限为 700 的私有目录。不要把输入或逐患者预测提交 GitHub。
+
+每轮原子写入模型、优化器和权重轨迹。重复提交同一配置会跳过已完成或正在运行的任务，并从最后一次完整检查点续跑。日志保存在各任务目录的 `pbs-<jobid>.log`。正式任务还会保存固定预算的 Monetary Recall、聚合预测指标、训练和推理耗时及显存峰值。已运行的人工版未保留可算 Monetary Recall 的逐样本分数，这一列在对照表中留空。旧 T4 与 NSCC GPU 的时间不可直接视为同硬件加速比。
+
+入口为[模型](adaptive_paths.py)、[实验](adaptive_experiment.py)、[PBS](nscc_adaptive.pbs)、[提交脚本](submit_adaptive.sh)及[报告生成器](report_adaptive.py)。正式结果齐全后以 `python report_adaptive.py <结果目录> <Markdown输出文件>` 生成聚合表。
+
 ## FM 与 DCN 跨实体交互
 
 本实验只使用原十折划分的第 1 折，18,000 人训练、2,000 人留出。Concat、FM、DCN 在四类耦合节点上使用同一套图、十条元路径和相同的 HAN 参数初始化。训练均为 200 轮 Adam，学习率 0.0005，使用 Cost-BCE。Vanilla HAN 指同一个审计版 HAN 去掉耦合节点相关路径后的 Basic 对照。三种表示没有耦合路径时结构相同，共用这一份重新训练的结果。

@@ -1,0 +1,218 @@
+{
+  "HAN-Basic": {
+    "metrics": {
+      "accuracy": 0.9545,
+      "precision": 0.5974025974025974,
+      "recall": 0.4339622641509434,
+      "f1": 0.5027322404371585,
+      "roc_auc": 0.8578380586160865,
+      "ap": 0.4742372710795231,
+      "savings": 0.4714347647226521
+    },
+    "parameters": 1446913,
+    "peak_gpu_bytes": 1267908608,
+    "train_seconds": 38.250167837999925,
+    "config": {
+      "device": "Tesla T4"
+    },
+    "budgets": [
+      {
+        "k": 20,
+        "fraction": 0.01,
+        "precision": 0.85,
+        "recall": 0.160377358490566,
+        "savings": 0.2637402012428814
+      },
+      {
+        "k": 100,
+        "fraction": 0.05,
+        "precision": 0.5,
+        "recall": 0.4716981132075472,
+        "savings": 0.4282110255113134
+      },
+      {
+        "k": 200,
+        "fraction": 0.1,
+        "precision": 0.315,
+        "recall": 0.5943396226415094,
+        "savings": 0.2308692757512032
+      },
+      {
+        "k": 400,
+        "fraction": 0.2,
+        "precision": 0.1775,
+        "recall": 0.6698113207547169,
+        "savings": -0.3788115239252834
+      },
+      {
+        "k": 1000,
+        "fraction": 0.5,
+        "precision": 0.101,
+        "recall": 0.9528301886792452,
+        "savings": -2.193181878561125
+      }
+    ]
+  },
+  "CCHAN-Concat": {
+    "metrics": {
+      "accuracy": 0.953,
+      "precision": 0.5857142857142857,
+      "recall": 0.3867924528301887,
+      "f1": 0.4659090909090909,
+      "roc_auc": 0.8462722400430358,
+      "ap": 0.4635647006124218,
+      "savings": 0.4040698773269958
+    },
+    "parameters": 3889665,
+    "peak_gpu_bytes": 6152269824,
+    "train_seconds": 270.47257044699995,
+    "config": {
+      "device": "Tesla T4"
+    },
+    "budgets": [
+      {
+        "k": 20,
+        "fraction": 0.01,
+        "precision": 0.9,
+        "recall": 0.1698113207547169,
+        "savings": 0.2698318569713788
+      },
+      {
+        "k": 100,
+        "fraction": 0.05,
+        "precision": 0.45,
+        "recall": 0.4245283018867924,
+        "savings": 0.3450895720295179
+      },
+      {
+        "k": 200,
+        "fraction": 0.1,
+        "precision": 0.3,
+        "recall": 0.5660377358490566,
+        "savings": 0.1754425412058672
+      },
+      {
+        "k": 400,
+        "fraction": 0.2,
+        "precision": 0.19,
+        "recall": 0.7169811320754716,
+        "savings": -0.3734902387051146
+      },
+      {
+        "k": 1000,
+        "fraction": 0.5,
+        "precision": 0.096,
+        "recall": 0.9056603773584906,
+        "savings": -2.2427610816554484
+      }
+    ]
+  },
+  "CCHAN-FM": {
+    "metrics": {
+      "accuracy": 0.9555,
+      "precision": 0.6197183098591549,
+      "recall": 0.41509433962264153,
+      "f1": 0.4971751412429379,
+      "roc_auc": 0.8460979059990834,
+      "ap": 0.4977791172187595,
+      "savings": 0.4778948686907193
+    },
+    "parameters": 3791297,
+    "peak_gpu_bytes": 6498449920,
+    "train_seconds": 269.792262512,
+    "config": {
+      "device": "Tesla T4"
+    },
+    "budgets": [
+      {
+        "k": 20,
+        "fraction": 0.01,
+        "precision": 0.95,
+        "recall": 0.1792452830188679,
+        "savings": 0.2971201841107075
+      },
+      {
+        "k": 100,
+        "fraction": 0.05,
+        "precision": 0.48,
+        "recall": 0.4528301886792453,
+        "savings": 0.4174961735037792
+      },
+      {
+        "k": 200,
+        "fraction": 0.1,
+        "precision": 0.32,
+        "recall": 0.6037735849056604,
+        "savings": 0.22074369501685487
+      },
+      {
+        "k": 400,
+        "fraction": 0.2,
+        "precision": 0.1825,
+        "recall": 0.6886792452830188,
+        "savings": -0.38307543319532233
+      },
+      {
+        "k": 1000,
+        "fraction": 0.5,
+        "precision": 0.095,
+        "recall": 0.8962264150943396,
+        "savings": -2.2240066914059033
+      }
+    ]
+  },
+  "CCHAN-DCN": {
+    "metrics": {
+      "accuracy": 0.95,
+      "precision": 0.5319148936170213,
+      "recall": 0.4716981132075472,
+      "f1": 0.5,
+      "roc_auc": 0.8635562152577154,
+      "ap": 0.5019968985053882,
+      "savings": 0.44261262216961084
+    },
+    "parameters": 3910122,
+    "peak_gpu_bytes": 6190001664,
+    "train_seconds": 283.67853021400003,
+    "config": {
+      "device": "Tesla T4"
+    },
+    "budgets": [
+      {
+        "k": 20,
+        "fraction": 0.01,
+        "precision": 0.9,
+        "recall": 0.16981132075471697,
+        "savings": 0.2650872759145302
+      },
+      {
+        "k": 100,
+        "fraction": 0.05,
+        "precision": 0.51,
+        "recall": 0.4811320754716981,
+        "savings": 0.4393192441919338
+      },
+      {
+        "k": 200,
+        "fraction": 0.1,
+        "precision": 0.31,
+        "recall": 0.5849056603773585,
+        "savings": 0.22558763070561838
+      },
+      {
+        "k": 400,
+        "fraction": 0.2,
+        "precision": 0.2025,
+        "recall": 0.7641509433962265,
+        "savings": -0.314643545971909
+      },
+      {
+        "k": 1000,
+        "fraction": 0.5,
+        "precision": 0.095,
+        "recall": 0.8962264150943396,
+        "savings": -2.2197744169222733
+      }
+    ]
+  }
+}

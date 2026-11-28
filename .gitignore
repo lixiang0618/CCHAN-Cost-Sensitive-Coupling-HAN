@@ -14,6 +14,13 @@
 !/cross_experiment.py
 !/package_cross_kernel.py
 !/report_cross.py
+!/adaptive_paths.py
+!/adaptive_experiment.py
+!/report_adaptive.py
+!/adaptive_manual_reference.json
+!/test_adaptive_paths.py
+!/nscc_adaptive.pbs
+!/submit_adaptive.sh
 !/cross-results/
 !/cross-results/cross_validation.json
 !/audit-results/

@@ -1,0 +1,24 @@
+#!/bin/bash
+#PBS -N cchan-adaptive
+#PBS -j oe
+set -euo pipefail
+umask 077
+cd "$PBS_O_WORKDIR"
+: "${CCHAN_INPUT:?Set CCHAN_INPUT to the private audited input directory}"
+: "${CCHAN_OUT:?Set CCHAN_OUT to a persistent private output directory}"
+: "${CCHAN_PYTHON:?Set CCHAN_PYTHON to the Python executable in a CUDA-enabled environment}"
+: "${CCHAN_OPERATOR:?Set CCHAN_OPERATOR}"
+mkdir -p "$CCHAN_OUT"
+exec 9>"$CCHAN_OUT/.run.lock"
+flock -n 9 || { echo "Another job owns $CCHAN_OUT"; exit 1; }
+exec >> "$CCHAN_OUT/pbs-$PBS_JOBID.log" 2>&1
+export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4
+if [[ "${CCHAN_PILOT:-0}" == 1 ]]; then
+    ( cd "$CCHAN_INPUT"; sha256sum -c SHA256SUMS )
+    nvidia-smi
+    "$CCHAN_PYTHON" -c 'import torch, torch_geometric, numpy, pandas, sklearn, scipy; assert torch.cuda.is_available(); print(torch.__version__, torch_geometric.__version__, torch.cuda.get_device_name())'
+    "$CCHAN_PYTHON" -m unittest -v test_adaptive_paths.py
+    "$CCHAN_PYTHON" adaptive_experiment.py "$CCHAN_INPUT" "$CCHAN_OUT" --operator "$CCHAN_OPERATOR" --epochs 2 --pilot
+else
+    "$CCHAN_PYTHON" adaptive_experiment.py "$CCHAN_INPUT" "$CCHAN_OUT" --operator "$CCHAN_OPERATOR" --variant "${CCHAN_VARIANT:-All}"
+fi
