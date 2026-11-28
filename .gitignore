@@ -10,6 +10,12 @@
 !/prepare_audited_inputs.py
 !/package_audited_validation.py
 !/test_audited.py
+!/cross_coupling.py
+!/cross_experiment.py
+!/package_cross_kernel.py
+!/report_cross.py
+!/cross-results/
+!/cross-results/cross_validation.json
 !/audit-results/
 !/audit-results/audited_graph_report.json
 !/audit-results/audited_validation.json

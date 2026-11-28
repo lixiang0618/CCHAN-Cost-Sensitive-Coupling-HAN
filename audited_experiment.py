@@ -77,19 +77,21 @@ class CCHAN(nn.Module):
         self.semantic_query = nn.Linear(width, 1, bias=False)
         self.classifier = nn.Linear(width, 1)
 
+    def project_coupled(self, kind, features, pairs):
+        left_type, right_type = COMPONENTS[kind]
+        left, right = pairs.T
+        # W[x_left || x_right] == W_left x_left + W_right x_right.
+        left_features, right_features = features[left_type], features[right_type]
+        w_left, w_right = self.projections[kind].weight.split(
+            (left_features.shape[1], right_features.shape[1]), dim=1
+        )
+        return F.linear(left_features, w_left)[left] + F.linear(right_features, w_right)[right]
+
     def encode(self, features, edges, pairs):
         nodes = {}
         for kind in self.required:
             if kind in COMPONENTS:
-                left_type, right_type = COMPONENTS[kind]
-                left, right = pairs[kind].T
-                # W[x_left || x_right] == W_left x_left + W_right x_right.
-                # Project before indexing to avoid materializing all long PP rows.
-                left_features, right_features = features[left_type], features[right_type]
-                w_left, w_right = self.projections[kind].weight.split(
-                    (left_features.shape[1], right_features.shape[1]), dim=1
-                )
-                nodes[kind] = F.linear(left_features, w_left)[left] + F.linear(right_features, w_right)[right]
+                nodes[kind] = self.project_coupled(kind, features, pairs[kind])
             else:
                 nodes[kind] = self.projections[kind](features[kind])
         path_outputs = []

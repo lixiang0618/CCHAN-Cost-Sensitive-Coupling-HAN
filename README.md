@@ -2,6 +2,34 @@
 
 本仓库记录一次在 Kaggle GPU 上完成的 CCHAN 十折复现实验。实验从 1,830,386 条理赔记录重建异质图，覆盖 20,000 名患者，其中 1,000 名带有欺诈标签。每折只对留出的患者计算指标。
 
+## FM 与 DCN 跨实体交互
+
+本实验只使用原十折划分的第 1 折，18,000 人训练、2,000 人留出。Concat、FM、DCN 在四类耦合节点上使用同一套图、十条元路径和相同的 HAN 参数初始化。训练均为 200 轮 Adam，学习率 0.0005，使用 Cost-BCE。Vanilla HAN 指同一个审计版 HAN 去掉耦合节点相关路径后的 Basic 对照。三种表示没有耦合路径时结构相同，共用这一份重新训练的结果。
+
+| 表示 | 耦合算子 | 输入 HAN 的维度 |
+| --- | --- | ---: |
+| Concat | 审计版特征拼接的线性投影 | 256 |
+| FM | 两端分别投影到 64 维并逐元素相乘，再投影到 HAN 维度 | 256 |
+| DCN | 双向跨实体乘积合并后投影。PP 共享矩阵并对两个方向取平均 | 256 |
+
+FM 与 DCN 均只使用二阶跨实体项。PP 对两个患者的交换保持对称。DCN 先按实体计算矩阵变换，再按配对分块计算乘积，通过重算降低反向传播的中间张量开销。设计参考 [Neural FM](https://arxiv.org/abs/1708.05027) 和 [DCN V2](https://arxiv.org/abs/2008.13535)。
+
+任务分别输出完整模型、基础与耦合路径消融、逐类移除 PP/PH/PD/HD，以及 Direct、Group、Enhanced 三组结果。评估在训练结束后对同一留出折执行，另按相同检查名额比较 Recall 和 Savings。
+
+<!-- CROSS_RESULTS_BEGIN -->
+### 运行状态
+
+等待 Kaggle 实测结果。下方历史十折表不用于计算本次单折实验的性能增量。
+<!-- CROSS_RESULTS_END -->
+
+#### Kaggle 运行入口
+
+[正确性验证](https://www.kaggle.com/code/callingzeng/cchan-cross-validate) · [Concat 与 Basic](https://www.kaggle.com/code/callingzeng/cchan-cross-concat) · [FM](https://www.kaggle.com/code/callingzeng/cchan-cross-fm) · [DCN](https://www.kaggle.com/code/callingzeng/cchan-cross-dcn)
+
+在配置好 zzh 凭据的环境中，可用 `kaggle kernels status callingzeng/cchan-cross-fm` 查状态，或用 `kaggle kernels logs callingzeng/cchan-cross-fm --follow` 跟踪日志。Concat 和 DCN 分别替换结尾的 `fm`。
+
+复跑入口为 [单折脚本](cross_experiment.py)、[交互算子](cross_coupling.py) 和 [Kaggle 打包](package_cross_kernel.py)。打包参数依次是输出目录与 `validate`、`Concat`、`FM` 或 `DCN`。三个正式任务的输出下载到同一目录后，可用 `python report_cross.py <结果目录> <Markdown输出文件>` 生成 README 结果表。
+
 ## 论文对照审计
 
 这一节对应新的审计实现。下方完整十折结果来自审计前的版本，只保留作历史对照。正式重跑由显式的 `--formal` 参数启动，本阶段只验证数据、图、前向和梯度。
