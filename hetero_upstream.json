@@ -1,0 +1,30 @@
+{
+  "han": {
+    "repository": "Jhy1993/HAN",
+    "commit": "71bac29a07fb8fab908d50a806a7bc38aa6c6611"
+  },
+  "magnn": {
+    "repository": "cynricfu/MAGNN",
+    "commit": "b8557f58ae04a7fe3e7a9fde64ea87c81b331efe"
+  },
+  "hgt": {
+    "repository": "acbull/pyHGT",
+    "commit": "85eaccd482bc1d1af56c2de297b6e3a88b96d5cd"
+  },
+  "simplehgn": {
+    "repository": "THUDM/HGB",
+    "commit": "ca6fd5bb0c1ca32e63b132c8bfe8f11a4a6629fe"
+  },
+  "sehgnn": {
+    "repository": "ICT-GIMLab/SeHGNN",
+    "commit": "e92bd37d0b803457339555684f139b4c8f3e160d"
+  },
+  "hinormer": {
+    "repository": "Ffffffffire/HINormer",
+    "commit": "a29fcace78c64f6c2abfcfad42debac006f5b4f5"
+  },
+  "phgt": {
+    "repository": "BUPT-GAMMA/PHGT",
+    "commit": "446bf141b4f92bbbde58c29f1a5bdeaa40a487d8"
+  }
+}

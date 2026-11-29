@@ -2,6 +2,28 @@
 
 本仓库记录一次在 Kaggle GPU 上完成的 CCHAN 十折复现实验。实验从 1,830,386 条理赔记录重建异质图，覆盖 20,000 名患者，其中 1,000 名带有欺诈标签。每折只对留出的患者计算指标。
 
+## 七个异构图基线
+
+执行目标已改为 zzh 的私有 Kaggle。华师服务器只做过资源检查，未启动新增训练。正式任务使用审计版 P/H/D、六种双向关系、训练折拟合的标准化、原十折种子 42 和 BCE / Cost-BCE 两种损失。每组 200 轮 Adam，学习率 0.0005，使用固定参数，无测试折选型。稀疏输入与折级输出均独立保存。
+
+| 基线 | 论文 | 作者源码与锁定版本 | 适配 |
+| --- | --- | --- | --- |
+| HAN | [WWW 2019](https://arxiv.org/abs/1903.07293) | [Jhy1993/HAN](https://github.com/Jhy1993/HAN/tree/71bac29a07fb8fab908d50a806a7bc38aa6c6611) | TensorFlow 1 的 HeteGAT_multi 稀疏 PyTorch 移植，分别在元路径端点图上做 GAT，保留作者代码逐患者语义注意力。 |
+| MAGNN | [WWW 2020](https://arxiv.org/abs/2002.01680) | [cynricfu/MAGNN](https://github.com/cynricfu/MAGNN/tree/b8557f58ae04a7fe3e7a9fde64ea87c81b331efe) | 使用作者节点分类模型与 GRU 实例编码，保留中间节点及两级聚合。每个目标患者每条元路径最多采样 32 条实例。 |
+| HGT | [WWW 2020](https://arxiv.org/abs/2003.01332) | [acbull/pyHGT](https://github.com/acbull/pyHGT/tree/85eaccd482bc1d1af56c2de297b6e3a88b96d5cd) | 直接调用作者 GNN。用类型投影与六种有向关系加自环，当前静态聚合图关闭相对时间编码。 |
+| SimpleHGN | [KDD 2021](https://arxiv.org/abs/2112.14936) | [THUDM/HGB](https://github.com/THUDM/HGB/tree/ca6fd5bb0c1ca32e63b132c8bfe8f11a4a6629fe) | 直接调用作者节点分类 baseline 中的 myGAT，保留关系嵌入、关系注意力和残差。 |
+| SeHGNN | [AAAI 2023](https://arxiv.org/abs/2207.02547) | [ICT-GIMLab/SeHGNN](https://github.com/ICT-GIMLab/SeHGNN/tree/e92bd37d0b803457339555684f139b4c8f3e160d) | 做至多两跳稀疏均值预聚合，直接调用作者 Transformer 融合，只构造特征通道，禁用标签传播。 |
+| HINormer | [WWW 2023](https://arxiv.org/abs/2302.11329) | [Ffffffffire/HINormer](https://github.com/Ffffffffire/HINormer/tree/a29fcace78c64f6c2abfcfad42debac006f5b4f5) | 直接调用作者模型，保留局部图编码、类型关系编码和 Transformer。输入为目标节点在首位的 24 节点有界 BFS 序列。 |
+| PHGT | [IJCAI 2024](https://www.ijcai.org/proceedings/2024/247) | [BUPT-GAMMA/PHGT](https://github.com/BUPT-GAMMA/PHGT/tree/446bf141b4f92bbbde58c29f1a5bdeaa40a487d8) | 使用作者 GT 和关系编码器。在当前 P/H/D 数据上生成节点与路径 token，用作者图粗化代码重新生成全局 token。 |
+
+HAN / MAGNN / PHGT 的公共路径候选为 P–H–P、P–D–P、P–H–D–P 和 P–D–H–P。HAN 每条路径尝试采样 64 个实例后去重为端点邻居，PHGT 每条路径尝试采样 4 个实例。使用 64 维隐藏表示，并按方法设置注意力头数和层数。所有模型输出两个 logit，用正负 logit 之差计算二元损失。Token 模型按 256 个患者分块，MAGNN 按 1,024 个目标患者分块。Cost-BCE 通过两遍梯度恢复整个训练折归一化。Kaggle 的 HAN/HGT 可用平台现有 PyTorch 加 PyG，旧 DGL 等依赖在独立 Python 环境验证。
+
+<!-- HETERO_BASELINES_RESULTS_BEGIN -->
+[七模型 CUDA 正确性验证](https://www.kaggle.com/code/callingzeng/cchan-hetero-verify) 使用合成图，检查前向、反向和推理。[Vanilla HAN 正式十折](https://www.kaggle.com/code/callingzeng/cchan-hetero-han) 已提交并排队，作业会先执行同类合成图检查，成功后直接训练 BCE 和 Cost-BCE 各十折。其余六个模型的正式作业待验证和 GPU 槽位，当前没有新的正式结果。
+<!-- HETERO_BASELINES_RESULTS_END -->
+
+见[源码版本锁](hetero_upstream.json)、[适配层](hetero_baselines.py)、[正式十折脚本](hetero_benchmark.py)、[打包](package_hetero_kaggle.py)和[聚合报告](report_hetero.py)。逐折预测与检查点只保存在私有输出，报告发布聚合摘要。
+
 ## 特征交叉改进实验
 
 使用此前相同的第 1 折、审计版构图、人工元路径 GAT、256 维节点表示、200 轮 Adam 和原 Cost-BCE。Basic HAN、Concat、FM、DCN 直接读取历史指标。本轮不运行 FastGTN 或十折。

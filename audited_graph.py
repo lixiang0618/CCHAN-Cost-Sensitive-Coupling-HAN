@@ -141,7 +141,7 @@ def sample_patient_pairs(memberships, per_member, seed):
     return np.unique(np.concatenate(pieces), axis=0) if pieces else np.empty((0, 2), dtype=np.int64)
 
 
-def build_graph(patients, claims, hospital, disease, pp_per_member=2, seed=42, count_pp=False):
+def build_graph(patients, claims, hospital, disease, pp_per_member=2, seed=42, count_pp=False, base_only=False):
     """Build paper event coupling, common-neighbor links and bidirectional readout edges."""
     clean = clean_keys(claims)
     expanded = expand_diagnoses(clean)
@@ -167,6 +167,9 @@ def build_graph(patients, claims, hospital, disease, pp_per_member=2, seed=42, c
     connect("P", "H", ph)
     connect("P", "D", pd_edges)
     connect("H", "D", hd)
+    features = {k: f.to_numpy(dtype=np.float32) for k, f in {"P": patients, "H": hospital, "D": disease}.items()}
+    if base_only:
+        return Graph(features, edges, {}, {"event_triples": len(events)})
 
     # HD connects only to patients observed with the same hospital and diagnosis.
     # PH/PD follow Eq. (2) and the common-neighbor rule in section 3.1.
@@ -212,11 +215,10 @@ def build_graph(patients, claims, hospital, disease, pp_per_member=2, seed=42, c
         "pp_eligible_before_sampling": eligible_pairs_count(h_members, d_members) if count_pp else None,
         "materialized_pp": len(first), "pp_budget_per_context_member": pp_per_member,
     }
-    features = {k: f.to_numpy(dtype=np.float32) for k, f in {"P": patients, "H": hospital, "D": disease}.items()}
     return Graph(features, edges, pairs, audit)
 
 
-def load_audited_inputs(root: Path):
+def load_audited_inputs(root: Path, base_only=False):
     patients = pd.read_csv(root / "finalfeatures.csv", dtype={PATIENT: "string"})
     labels = pd.read_csv(root / "df_train_id3.csv", dtype={PATIENT: "string"})[[PATIENT, LABEL]]
     for frame in (patients, labels):
@@ -244,4 +246,5 @@ def load_audited_inputs(root: Path):
     if not keys.exists():
         keys = root / "audited_claim_keys.csv"
     claims = pd.read_csv(keys, dtype="string")
-    return build_graph(patient_features, claims, hospital, disease, count_pp=True), labels.to_numpy(), amount
+    graph = build_graph(patient_features, claims, hospital, disease, count_pp=not base_only, base_only=base_only)
+    return graph, labels.to_numpy(), amount

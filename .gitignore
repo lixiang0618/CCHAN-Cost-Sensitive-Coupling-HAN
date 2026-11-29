@@ -28,6 +28,13 @@
 !/nscc_feature_archive.pbs
 !/submit_feature_cross.sh
 !/collect_feature_cross.ps1
+!/hetero_upstream.json
+!/hetero_data.py
+!/hetero_baselines.py
+!/hetero_benchmark.py
+!/verify_hetero_baselines.py
+!/package_hetero_kaggle.py
+!/report_hetero.py
 !/cross-results/
 !/cross-results/cross_validation.json
 !/audit-results/
